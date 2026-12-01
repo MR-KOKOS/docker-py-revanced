@@ -14,6 +14,8 @@ on:
         required: false
       PERSONAL_ACCESS_TOKEN:
         required: false
+      CLOAKBROWSER_LICENSE_KEY:
+        required: false
     inputs:
       CI_TEST:
         required: false
@@ -47,6 +49,14 @@ jobs:
     steps:
       - name: Check out Git repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Add CloakBrowser license key
+        env:
+          CLOAKBROWSER_LICENSE_KEY: ${{ secrets.CLOAKBROWSER_LICENSE_KEY }}
+        run: |
+          if [ -n "$CLOAKBROWSER_LICENSE_KEY" ]; then
+            printf 'CLOAKBROWSER_LICENSE_KEY=%s\n' "$CLOAKBROWSER_LICENSE_KEY" >> .env
+          fi
 
       - name: Update Env for custom build
         env:
