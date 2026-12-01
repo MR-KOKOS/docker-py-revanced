@@ -1,6 +1,7 @@
 """Generate patches using cli."""
 
 import json
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,16 @@ OPTION_FIELD_LABELS = (
 
 # Java logging can prefix the first data line, but the actual patch payload remains unchanged.
 LOG_PREFIXES = ("INFO: ",)
+# Any `Label:` line ends a compatible-versions list, e.g. Morphe CLI 2.5 `Version codes:` or the next patch's `Index:`.
+VERSION_LIST_END_PATTERN = re.compile(r"^[A-Za-z][A-Za-z ]*:(?:\s|$)")
+
+
+def _version_tokens(line: str) -> list[str] | None:
+    """Split a compatible-versions line, or return None when a new label ends the list."""
+    stripped = line.strip()
+    if VERSION_LIST_END_PATTERN.match(stripped):
+        return None
+    return stripped.split()
 
 
 def _normalise_cli_line(line: str) -> str:
@@ -187,7 +198,9 @@ def extract_package_info(package_section: str) -> dict[str, Any]:
             continue
 
         if collecting_versions:
-            versions.extend(line.strip().split())
+            tokens = _version_tokens(line)
+            collecting_versions = tokens is not None
+            versions.extend(tokens or [])
 
     return {"name": package_name, "versions": versions or None}
 
@@ -231,7 +244,9 @@ def extract_compatible_packages_from_section(section: str) -> list[dict[str, Any
             continue
 
         if collecting_versions and line.strip():
-            current_versions.extend(line.strip().split())
+            tokens = _version_tokens(line)
+            collecting_versions = tokens is not None
+            current_versions.extend(tokens or [])
 
     flush_package()
     return packages
