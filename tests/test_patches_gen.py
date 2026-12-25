@@ -92,6 +92,37 @@ Compatible packages:
 """
 
 
+MORPHE_VERSION_CODES_SAMPLE = """INFO: Index: 274
+Name: Unlock Premium
+Description: Unlocks Windy Pro features.
+Enabled: true
+Compatible packages:
+\tPackage name: com.windyty.android
+\tCompatible versions:
+\t\t51.0.1
+\tVersion codes:
+\t\t51.0.1: ARM64_V8A=5100010, ARMEABI_V7A=5100010, X86_64=5100010, X86=5100010
+
+Index: 275
+Name: Remove Ads
+Description: Removes ads.
+Enabled: true
+Compatible packages:
+\tPackage name: com.king.moja
+\tCompatible versions:
+\t\t9.8
+
+Index: 276
+Name: Bypass Protections
+Description: Bypasses protections.
+Enabled: true
+Compatible packages:
+\tPackage name: com.king.moja
+\tCompatible versions:
+\t\t9.8
+"""
+
+
 def _patch_by_name(patches: list[dict[Any, Any]], name: str) -> dict[Any, Any]:
     """Find patches by name so tests stay focused on parser behavior instead of list ordering."""
     return next(patch for patch in patches if patch["name"] == name)
@@ -124,6 +155,23 @@ class PatchesGenParserTests(TestCase):
         )
 
         self.assertEqual("11.95.1-release-ripped.0", selected_version)
+
+    def test_morphe_version_codes_are_not_parsed_as_compatible_versions(self: Self) -> None:
+        """Morphe CLI 2.5 lists per-ABI version codes after compatible versions; they must not become app versions."""
+        patches = parse_text_to_json(MORPHE_VERSION_CODES_SAMPLE)
+
+        unlock_premium = _patch_by_name(patches, "Unlock Premium")
+        self.assertEqual(
+            [{"name": "com.windyty.android", "versions": ["51.0.1"]}],
+            unlock_premium["compatiblePackages"],
+        )
+
+    def test_next_patch_index_is_not_parsed_as_compatible_version(self: Self) -> None:
+        """`list-patches -i` prints the next patch's `Index:` line, which must not become a version like `276`."""
+        patches = parse_text_to_json(MORPHE_VERSION_CODES_SAMPLE)
+
+        remove_ads = _patch_by_name(patches, "Remove Ads")
+        self.assertEqual([{"name": "com.king.moja", "versions": ["9.8"]}], remove_ads["compatiblePackages"])
 
     def test_revanced_indented_option_names_do_not_split_patch_sections(self: Self) -> None:
         """ReVanced v6 option `Name:` fields should not become fake patch sections."""

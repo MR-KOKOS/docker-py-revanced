@@ -277,6 +277,11 @@ class ApkMirror(Downloader):
         # (not `instagram-instagram-<version>-release`). Without this alias the direct URL guess always misses, and the
         # 3-page listing fallback cannot reach older builds because Instagram publishes many versions per week.
         "instagram-instagram": ("instagram", "instagram-instagram"),
+        # APKMirror renamed newer Windy releases while the listing and older releases kept the original slug.
+        "windy-wind-waves-and-hurricanes-forecast": (
+            "windy-com-weather-forecast",
+            "windy-wind-waves-and-hurricanes-forecast",
+        ),
     }
 
     @classmethod

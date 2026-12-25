@@ -265,6 +265,17 @@ class APKMirrorDownloaderTests(TestCase):
             urls,
         )
 
+    def test_guess_release_urls_handles_windy_rename(self: Self) -> None:
+        """Windy releases should try the renamed release slug before the original listing slug."""
+        source = "https://www.apkmirror.com/apk/windyty-se/windy-wind-waves-and-hurricanes-forecast/"
+        self.assertEqual(
+            [
+                f"{source}windy-com-weather-forecast-51-0-1-release/",
+                f"{source}windy-wind-waves-and-hurricanes-forecast-51-0-1-release/",
+            ],
+            ApkMirror._guess_release_urls(source, "51.0.1"),
+        )
+
     def test_find_specific_version_paginates_listing_when_not_on_first_page(self: Self) -> None:
         """When an older version has fallen off page 1, subsequent listing pages should be inspected."""
         page_1 = """
